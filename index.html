@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b4532a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ember">
+<meta name="description" content="Ember: an ADHD daily planner that matches your tasks to your energy and shows one thing at a time.">
+<title>Ember · ADHD Daily Planner</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23b4532a'/%3E%3Ctext x='256' y='330' font-size='260' text-anchor='middle' font-family='Arial' font-weight='700' fill='%23ffffff'%3EE%3C/text%3E%3C/svg%3E">
+<style>/* Shared calm, low-stimulation base. Brand tokens are injected per product after this file. */
+:root {
+  --bg: #f6f7f4; --card: #ffffff; --ink: #1f2a26; --muted: #5d6b65; --line: #e3e7e2;
+  --brand: #2f6f5e; --brand-ink: #ffffff; --brand-soft: #e3efe9;
+  --amber: #a86a12; --amber-soft: #fbf0dc; --sky: #2d5f8a; --sky-soft: #e4eef7;
+  --shadow: 0 1px 2px rgba(31,42,38,.06), 0 4px 14px rgba(31,42,38,.06);
+  --r: 16px; --r-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121715; --card: #1b2220; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2a3330;
+  --brand: #6cc0a5; --brand-ink: #0f1a16; --brand-soft: #1f3a31;
+  --amber: #e6b25c; --amber-soft: #3a2e1a; --sky: #8bb9e3; --sky-soft: #1c2c3b;
+  --shadow: none; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+#app { overflow-wrap: break-word; }
+#app h1, #app h2, #app h3, #app .name, #app b { overflow-wrap: anywhere; }
+.row > * { min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.brandname { font-weight: 700; letter-spacing: .2px; display: flex; gap: 8px; align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); }
+.iconbtn { background: none; border: 0; padding: 8px; border-radius: 10px; color: var(--muted); }
+.card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; border: 1px solid var(--line); }
+.stack { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stack > * { min-width: 0; }
+.row { display: flex; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 12.5px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+
+/* hero number */
+.hero { text-align: center; padding: 26px 18px 20px; }
+.hero .label { font-size: 15px; color: var(--muted); }
+.hero .big { font-size: clamp(44px, 14vw, 64px); font-weight: 750; letter-spacing: -1px; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.hero .sub { font-size: 15px; color: var(--muted); }
+.hero.over .big { color: var(--amber); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 13px; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); }
+.pill.sky { background: var(--sky-soft); color: var(--sky); }
+
+.btn { border: 0; border-radius: 14px; padding: 14px 18px; font-weight: 650; background: var(--brand); color: var(--brand-ink); width: 100%; font-size: 17px; }
+.btn.secondary { background: var(--brand-soft); color: var(--brand); }
+.btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--line); }
+.btn.small { padding: 9px 12px; font-size: 15px; width: auto; border-radius: 11px; }
+.btn.danger { background: var(--amber-soft); color: var(--amber); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.list { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .name { font-weight: 600; overflow-wrap: anywhere; }
+.amt { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.check { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); flex: none; display: grid; place-items: center; color: var(--brand-ink); }
+.check.on { background: var(--brand); border-color: var(--brand); }
+.empty { text-align: center; padding: 18px 8px; color: var(--muted); }
+
+/* bottom nav */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 5; }
+.nav .in { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 560px; width: 100%; }
+.nav button { background: none; border: 0; padding: 10px 4px 12px; display: grid; justify-items: center; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.nav button[aria-current="page"] { color: var(--brand); font-weight: 700; }
+.nav svg { width: 24px; height: 24px; }
+
+/* sheet (modal) */
+.scrim { position: fixed; inset: 0; background: rgba(10,16,14,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 92vh; overflow: auto; animation: up .18s ease-out; }
+@media (min-width: 700px) { .scrim { align-items: center; } .sheet { border-radius: 22px; } }
+@keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -6px auto 12px; }
+
+/* keypad */
+.display { font-size: 44px; font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; padding: 6px 0 2px; min-height: 60px; }
+.quick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.quick button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 14px; font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keys button { border: 0; background: var(--bg); border-radius: 14px; padding: 14px 0; font-size: 22px; font-weight: 600; }
+
+/* forms */
+label.field { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+label.field .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+input[type=text], input[type=number], input[type=date], select {
+  width: 100%; padding: 12px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+input:focus, select:focus { border-color: var(--brand); outline: none; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: none; padding: 9px 6px; border-radius: 9px; font-weight: 600; font-size: 14.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 12px; font-size: 14.5px; }
+.chips button.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 650; }
+
+/* goals */
+.bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+
+.banner { border-radius: var(--r-sm); padding: 12px 14px; background: var(--sky-soft); color: var(--sky); font-size: 14.5px; }
+.banner.amber { background: var(--amber-soft); color: var(--amber); }
+.banner b { color: inherit; }
+.toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px; z-index: 30; max-width: 90vw; }
+.steps { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.steps i { width: 26px; height: 5px; border-radius: 3px; background: var(--line); }
+.steps i.on { background: var(--brand); }
+.howto p { margin: 0 0 10px; }
+.mathline { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.mathline:first-child { border-top: 0; }
+.mathline.total { font-weight: 750; border-top: 1.5px solid var(--line); }
+.demo-flag { text-align: center; font-size: 13px; padding: 6px; background: var(--sky-soft); color: var(--sky); }
+.hide { display: none !important; }
+
+/* ---------- kit additions ---------- */
+.wrap.stack { padding-top: 4px; }
+.focus { text-align: center; padding: 28px 20px 22px; }
+.focus .kicker { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
+.focus .title { font-size: clamp(26px, 7vw, 34px); font-weight: 750; line-height: 1.15; margin: 10px 0 8px; overflow-wrap: anywhere; }
+.focus .emoji { font-size: 64px; line-height: 1; margin: 6px 0; }
+.ring { display: block; margin: 8px auto; }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .bg { stroke: var(--line); }
+.ring .fg { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
+.ring text { fill: var(--ink); font: 700 26px var(--font); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ring .fg { transition: none; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.tabs button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.addrow { display: flex; gap: 8px; }
+.addrow input { flex: 1; min-width: 0; }
+.addrow .btn { width: auto; flex: none; padding: 12px 16px; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; display: inline-block; }
+.kebab { background: none; border: 0; color: var(--muted); padding: 8px; border-radius: 10px; min-width: 40px; min-height: 40px; }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pick button { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; min-height: 44px; }
+.pick button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+.celebrate { text-align: center; padding: 30px 18px; }
+.celebrate .big { font-size: 56px; }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font: inherit; font-size: 17px; color: inherit; resize: vertical; min-height: 90px; }
+textarea:focus { border-color: var(--brand); outline: none; }
+input[type=time], input[type=search] { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 17px; }
+.checkrow { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.checkrow input { width: 22px; height: 22px; accent-color: var(--brand); }
+.item button.check { min-width: 30px; }
+.nav .in.n3 { grid-template-columns: repeat(3, 1fr); }
+.nav .in.n5 { grid-template-columns: repeat(5, 1fr); }
+.done-name { text-decoration: line-through; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.badge.brand { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.badge.sky { background: var(--sky-soft); color: var(--sky); border-color: transparent; }
+@media print { .nav, .top, .demo-flag, .noprint { display: none !important; } body { padding: 0; background: #fff; } .card { box-shadow: none; } }
+
+:root { --brand: #b4532a; --brand-soft: #f8e6dc; --brand-ink: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #f0a27a; --brand-soft: #3d2419; --brand-ink: #1d100a; } }
+:root[data-theme="dark"] { --brand: #f0a27a; --brand-soft: #3d2419; --brand-ink: #1d100a; }
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;font-family:sans-serif">Loading Ember… If this stays, please turn on JavaScript.</p></div>
+<script>window.KIT_DEMO=true;</script>
+<script>/* Kit: shared app shell for the ADHD app range. Plain JS, no libraries, no network.
+   Data lives in this browser (localStorage). Each product calls Kit.start({...}). */
+(function () {
+  'use strict';
+  const K = {};
+  const DEMO = !!window.KIT_DEMO;
+  K.DEMO = DEMO;
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  K.$ = $; K.$$ = $$;
+
+  // ---------- dates (local, ISO yyyy-mm-dd) ----------
+  const pad = n => String(n).padStart(2, '0');
+  K.toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  K.parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  K.now = () => (window.__kitNow ? window.__kitNow() : Date.now());
+  K.today = () => K.toISO(new Date(K.now()));
+  K.addDays = (iso, n) => { const d = K.parseISO(iso); d.setDate(d.getDate() + n); return K.toISO(d); };
+  K.daysBetween = (a, b) => Math.round((K.parseISO(b) - K.parseISO(a)) / 864e5);
+  K.addMonths = (iso, n, wantDay) => {
+    const d = K.parseISO(iso); const day = wantDay || d.getDate();
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, last)); return K.toISO(t);
+  };
+  K.weekday = iso => K.parseISO(iso).toLocaleDateString(undefined, { weekday: 'short' });
+  K.niceDate = iso => {
+    if (!iso) return '';
+    const diff = K.daysBetween(K.today(), iso);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    return K.parseISO(iso).toLocaleDateString(undefined, { weekday: diff > 0 && diff < 7 ? 'short' : undefined, month: 'short', day: 'numeric' });
+  };
+  K.startOfWeek = (iso, monday) => { const d = K.parseISO(iso); const wd = d.getDay(); const back = monday === false ? wd : (wd + 6) % 7; return K.addDays(iso, -back); };
+  K.hour = () => new Date(K.now()).getHours();
+
+  // ---------- small helpers ----------
+  K.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  K.uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  K.plural = (n, w, many) => n + ' ' + (n === 1 ? w : (many || w + 's'));
+  K.clone = o => JSON.parse(JSON.stringify(o));
+  K.round2 = x => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  K.fmtMin = m => { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
+  K.fmtClock = sec => { sec = Math.max(0, Math.ceil(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + pad(s); };
+  let toastTimer;
+  K.toast = msg => {
+    let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2600);
+  };
+  K.download = (name, text, type) => {
+    const blob = new Blob([text], { type: type || 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  K.csv = rows => rows.map(r => r.map(v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  K.chime = () => {
+    try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(); const o = c.createOscillator(); const g = c.createGain();
+      o.type = 'sine'; o.frequency.value = 660; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.9);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 1); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  };
+  K.ring = (frac, label, size) => {
+    size = size || 180; const r = size / 2 - 12; const c = 2 * Math.PI * r; frac = Math.max(0, Math.min(1, frac));
+    return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${K.esc(label)}"><circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">${K.esc(label)}</text></svg>`;
+  };
+  K.bar = frac => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.max(0, Math.min(1, frac)) * 100)}"><i style="width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%"></i></div>`;
+  // Calendar file (.ics) so reminders reach the phone's own calendar app.
+  K.ics = (events, calName) => {
+    const d = iso => iso.replace(/-/g, '');
+    const fold = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ADHD Kit//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + fold(calName || 'Reminders')];
+    const stamp = new Date(K.now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    events.forEach(e => {
+      lines.push('BEGIN:VEVENT', 'UID:' + e.uid + '@adhdkit', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(e.date), 'DTEND;VALUE=DATE:' + d(K.addDays(e.date, 1)), 'SUMMARY:' + fold(e.title));
+      if (e.rrule) lines.push('RRULE:' + e.rrule);
+      if (e.note) lines.push('DESCRIPTION:' + fold(e.note));
+      const al = e.alarmDays == null ? 0 : e.alarmDays;
+      // All-day events start at midnight: PT9H = 9 AM that day; -PT{24n-9}H = 9 AM n days before.
+      const trig = al > 0 ? '-PT' + (al * 24 - 9) + 'H' : 'PT9H';
+      // alarmMins: alarms at clock times (minutes after midnight) on the day, e.g. daily dose times.
+      (e.alarmMins && e.alarmMins.length ? e.alarmMins.map(m => 'PT' + Math.floor(m / 60) + 'H' + (m % 60) + 'M') : [trig]).forEach(tr => lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + fold(e.title), 'TRIGGER:' + tr, 'END:VALARM'));
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  };
+
+  // ---------- sheets (modals) ----------
+  let sheetEl = null, lastFocus = null;
+  K.sheet = (html, onMount) => {
+    K.closeSheet(true);
+    lastFocus = document.activeElement;
+    const scrim = document.createElement('div'); scrim.className = 'scrim';
+    scrim.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
+    scrim.addEventListener('click', e => { if (e.target === scrim) K.closeSheet(); else if (e.target.closest('[data-x]')) K.closeSheet(); });
+    document.body.appendChild(scrim); sheetEl = scrim;
+    const sh = scrim.querySelector('.sheet');
+    if (onMount) onMount(sh);
+    const first = sh.querySelector('[autofocus], input:not([type=file]):not([type=checkbox]), select, textarea');
+    if (first) setTimeout(() => { try { if (!sh.contains(document.activeElement)) first.focus(); } catch (e) {} }, 30);
+    return sh;
+  };
+  K.closeSheet = silent => {
+    if (sheetEl) { const s = sheetEl; sheetEl = null; if (s._onClose) try { s._onClose(); } catch (e) {} s.remove(); if (!silent && lastFocus) try { lastFocus.focus(); } catch (e) {} }
+  };
+  K.sheetOpen = () => !!sheetEl;
+  K.onSheetClose = fn => { if (sheetEl) sheetEl._onClose = fn; };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEl) K.closeSheet(); });
+
+  K.confirm = (title, text, ok, danger) => new Promise(res => {
+    let done = false;
+    K.sheet(`<h2>${K.esc(title)}</h2>${text ? `<p class="muted">${text}</p>` : ''}<div class="btns" style="margin-top:14px"><button class="btn ghost" type="button" data-no>Cancel</button><button class="btn ${danger ? 'danger' : ''}" type="button" data-yes>${K.esc(ok || 'OK')}</button></div>`, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(false); } });
+      sh.addEventListener('click', e => {
+        if (e.target.closest('[data-yes]')) { done = true; K.closeSheet(); res(true); }
+        if (e.target.closest('[data-no]')) { done = true; K.closeSheet(); res(false); }
+      });
+    });
+  });
+
+  // Generic form sheet. fields: [{id,label,type:text|number|date|time|select|textarea|seg|chips|check|emoji,value,options:[[v,label]],hint,required,min,max,step,placeholder}]
+  K.form = (opts) => new Promise(res => {
+    const f = opts.fields.filter(Boolean);
+    const val = {}; f.forEach(x => { val[x.id] = x.value == null ? (x.type === 'chips' ? [] : x.type === 'check' ? false : '') : x.value; });
+    const fieldHtml = x => {
+      const lab = `${K.esc(x.label)}${x.hint ? ` <span class="hint">${K.esc(x.hint)}</span>` : ''}`;
+      const id = 'f_' + x.id;
+      if (x.type === 'seg') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="seg" role="group" data-seg="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" aria-pressed="${String(val[x.id]) === String(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'chips') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-chips="${x.id}">${x.options.map(([v, l]) => `<button type="button" data-v="${K.esc(v)}" class="${val[x.id].includes(v) ? 'on' : ''}" aria-pressed="${val[x.id].includes(v)}">${K.esc(l)}</button>`).join('')}</div></div>`;
+      if (x.type === 'emoji') return `<div class="field-wrap"><div class="small" style="font-weight:600;margin-bottom:6px">${lab}</div><div class="chips" data-emoji="${x.id}">${x.options.map(e => `<button type="button" data-v="${K.esc(e)}" class="${val[x.id] === e ? 'on' : ''}" aria-pressed="${val[x.id] === e}" style="font-size:22px;padding:4px 10px">${e}</button>`).join('')}</div></div>`;
+      if (x.type === 'check') return `<label class="checkrow"><input type="checkbox" id="${id}" ${val[x.id] ? 'checked' : ''}> ${lab}</label>`;
+      if (x.type === 'select') return `<label class="field">${lab}<select id="${id}">${x.options.map(([v, l]) => `<option value="${K.esc(v)}" ${String(val[x.id]) === String(v) ? 'selected' : ''}>${K.esc(l)}</option>`).join('')}</select></label>`;
+      if (x.type === 'textarea') return `<label class="field">${lab}<textarea id="${id}" maxlength="${x.max || 2000}" placeholder="${K.esc(x.placeholder || '')}">${K.esc(val[x.id])}</textarea></label>`;
+      const t = x.type || 'text';
+      const extra = t === 'number' ? ` inputmode="decimal" step="${x.step || 'any'}" ${x.min != null ? `min="${x.min}"` : ''} ${x.max != null ? `max="${x.max}"` : ''}` : (t === 'text' ? ` maxlength="${x.max || 80}"` : '');
+      return `<label class="field">${lab}<input type="${t}" id="${id}" value="${K.esc(val[x.id])}" placeholder="${K.esc(x.placeholder || '')}"${extra}></label>`;
+    };
+    let done = false;
+    const html = `<h2>${K.esc(opts.title)}</h2>${opts.sub ? `<p class="muted small" style="margin:6px 0 0">${opts.sub}</p>` : ''}
+      <form class="stack" style="margin-top:14px" novalidate>${f.map(fieldHtml).join('')}
+      <p class="small" data-err style="color:var(--amber);margin:0;min-height:0"></p>
+      ${opts.extraHtml || ''}
+      <div class="btns">${opts.del ? `<button class="btn danger" type="button" data-del>${K.esc(opts.delLabel || 'Delete')}</button>` : `<button class="btn ghost" type="button" data-cancel>Cancel</button>`}<button class="btn" type="submit" data-ok>${K.esc(opts.ok || 'Save')}</button></div>
+      ${opts.del ? `<button class="btn ghost" type="button" data-cancel style="margin-top:2px">Cancel</button>` : ''}</form>`;
+    K.sheet(html, sh => {
+      K.onSheetClose(() => { if (!done) { done = true; res(null); } });
+      sh.addEventListener('click', e => {
+        const s = e.target.closest('[data-seg] button'); if (s) { const id = s.parentNode.dataset.seg; val[id] = s.dataset.v; $$('button', s.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b === s))); if (opts.onChange) opts.onChange(id, val[id], sh); }
+        const c = e.target.closest('[data-chips] button'); if (c) { const id = c.parentNode.dataset.chips; const v = c.dataset.v; const arr = val[id]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); c.classList.toggle('on', i < 0); c.setAttribute('aria-pressed', String(i < 0)); }
+        const em = e.target.closest('[data-emoji] button'); if (em) { const id = em.parentNode.dataset.emoji; val[id] = em.dataset.v; $$('button', em.parentNode).forEach(b => { b.classList.toggle('on', b === em); b.setAttribute('aria-pressed', String(b === em)); }); }
+        if (e.target.closest('[data-cancel]')) { K.closeSheet(); }
+        if (e.target.closest('[data-del]')) { done = true; K.closeSheet(); res({ __delete: true }); }
+      });
+      if (opts.onMount) opts.onMount(sh, val);
+      $('form', sh).addEventListener('submit', e => {
+        e.preventDefault();
+        const out = {};
+        for (const x of f) {
+          const el = $('#f_' + x.id, sh);
+          let v = val[x.id];
+          if (el) v = x.type === 'check' ? el.checked : el.value;
+          if (x.type === 'number') v = v === '' ? '' : Number(v);
+          if (typeof v === 'string') v = v.trim();
+          if (x.required && (v === '' || v == null || (Array.isArray(v) && !v.length) || (x.type === 'number' && !(v > 0) && !x.allowZero))) {
+            $('[data-err]', sh).textContent = (x.reqMsg || ('Please fill in: ' + x.label)); if (el) el.focus(); return;
+          }
+          if (x.type === 'number' && v !== '') {
+            const bad = !isFinite(v) ? 'Please type a number for: ' + x.label
+              : (x.max != null && v > x.max) ? x.label + ': please use a number up to ' + x.max + '.'
+              : (x.min != null && v < x.min && !(x.allowZero && v === 0)) ? x.label + ': please use a number of at least ' + x.min + '.' : '';
+            if (bad) { $('[data-err]', sh).textContent = bad; if (el) el.focus(); return; }
+          }
+          out[x.id] = v;
+        }
+        if (opts.validate) { const msg = opts.validate(out); if (msg) { $('[data-err]', sh).textContent = msg; return; } }
+        done = true; K.closeSheet(); res(out);
+      });
+    });
+  });
+
+  // Real-time countdown that survives the phone sleeping (based on clock, not ticks).
+  K.countdown = (seconds, onTick, onDone) => {
+    const end = Date.now() + seconds * 1000; let id = null, stopped = false;
+    const tick = () => { if (stopped) return; const left = (end - Date.now()) / 1000; if (left <= 0) { clearInterval(id); stopped = true; onTick(0); if (onDone) onDone(); } else onTick(left); };
+    id = setInterval(tick, 250); tick();
+    return { stop() { stopped = true; clearInterval(id); }, end };
+  };
+
+  // ---------- app shell ----------
+  let cfg = null, root = null;
+  K.state = null;
+  K.storageKey = '';
+  function load() { try { const raw = localStorage.getItem(K.storageKey); if (raw) return JSON.parse(raw); } catch (e) {} return null; }
+  K.save = () => {
+    try { localStorage.setItem(K.storageKey, JSON.stringify(K.state)); }
+    catch (e) { K.toast('Could not save on this device. Download a backup in Settings.'); }
+  };
+  K.set = next => { K.state = next; K.save(); K.render(); };
+  K.update = fn => { const s = K.clone(K.state); const r = fn(s); K.set(r && typeof r === 'object' && !Array.isArray(r) ? r : s); };
+  K.go = view => { K.update(s => { s.view = view; }); window.scrollTo(0, 0); };
+  K.demoGate = (count, max, what) => {
+    if (!DEMO || count < max) return false;
+    K.sheet(`<h2>That's the demo limit</h2><p class="muted">The free demo lets you add up to ${max} ${K.esc(what)}, enough to see how it feels day to day. The full app has no limits.</p><button class="btn" data-x>OK</button>`);
+    return true;
+  };
+
+  function applyTheme() { const t = K.state && K.state.theme; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+
+  K.settingsCard = (extra) => `
+    <div class="card stack">
+      <h3>Settings</h3>
+      ${extra || ''}
+      <label class="field">Look<select data-change="kit-theme"><option value="">Match my device</option><option value="light" ${K.state.theme === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${K.state.theme === 'dark' ? 'selected' : ''}>Dark</option></select></label>
+    </div>
+    <div class="card stack">
+      <h3>Your data</h3>
+      <p class="small muted" style="margin:0">Everything lives only on this device, in this browser. Nothing is sent anywhere. Download a backup now and then, and use it to move to a new phone or computer.</p>
+      <div class="btns"><button class="btn secondary" type="button" data-act="kit-backup">Download backup</button><label class="btn secondary" style="text-align:center">Restore backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label></div>
+      ${K.state.lastBackup ? `<p class="tiny muted" style="margin:0">Last backup: ${K.esc(K.niceDate(K.state.lastBackup))}</p>` : ''}
+      ${cfg.csv ? `<button class="btn ghost" type="button" data-act="kit-csv">Export to spreadsheet (CSV)</button>` : ''}
+      <button class="btn ghost" type="button" data-act="kit-reset" data-qa-skip>Start over (erase everything)</button>
+    </div>
+    <p class="tiny muted" style="text-align:center">${K.esc(cfg.name)}${DEMO ? ' demo' : ''} · works offline · no account · no tracking</p>`;
+
+  K.exampleBanner = () => K.state.example ? `<div class="banner">You're looking at example data. <button class="btn small secondary" type="button" data-act="kit-clear-example" style="margin-top:8px">Clear examples and start my own</button></div>` : '';
+
+  function welcome() {
+    const w = cfg.welcome;
+    return `<div class="card stack" style="margin-top:10px;text-align:center;padding:28px 20px">
+      <div style="font-size:52px;line-height:1">${w.emoji || ''}</div>
+      <h1 style="font-size:28px">${K.esc(w.title)}</h1>
+      <p class="muted" style="margin:0">${w.text}</p>
+      ${(w.points || []).length ? `<div style="text-align:left;display:grid;gap:8px;margin:6px 0">${w.points.map(p => `<div class="row" style="align-items:flex-start"><span class="pill" style="flex:none">✓</span><span>${p}</span></div>`).join('')}</div>` : ''}
+      <button class="btn" type="button" data-act="kit-start">${K.esc(w.start || 'Start')}</button>
+      <button class="btn ghost" type="button" data-act="kit-example">Try it with example data first</button>
+      <p class="tiny muted" style="margin:0">No account. Works offline. Your data stays on this device.</p>
+      <label class="small" style="color:var(--brand);font-weight:600;cursor:pointer;padding:10px;min-height:40px">Moving from another device? Restore a backup<input type="file" id="kit-restore" accept=".json,application/json" class="hide"></label>
+    </div>`;
+  }
+
+  K.render = () => {
+    applyTheme();
+    const s = K.state;
+    const flag = DEMO ? `<div class="demo-flag">Free demo · ${K.esc(cfg.demoNote || 'the full app has no limits')}</div>` : '';
+    if (!s || !s.started) { root.innerHTML = flag + `<div class="wrap stack">${welcome()}</div>`; return; }
+    const views = cfg.views; const vk = views[s.view] ? s.view : Object.keys(views)[0];
+    const v = views[vk];
+    const navKeys = Object.keys(views).filter(k => !views[k].hidden);
+    root.innerHTML = flag + `
+      <div class="wrap stack">
+        <div class="top"><div class="brandname"><span class="dot"></span>${K.esc(cfg.name)}</div>${cfg.topRight ? cfg.topRight() : ''}</div>
+        ${K.exampleBanner()}${backupNudge(s)}
+        ${v.render()}
+      </div>
+      <nav class="nav" aria-label="Main"><div class="in n${navKeys.length}">${navKeys.map(k => `<button type="button" data-nav="${k}" ${k === vk ? 'aria-current="page"' : ''}>${views[k].icon || ''}<span>${K.esc(views[k].label)}</span></button>`).join('')}</div></nav>`;
+    if (v.after) v.after(root);
+    if (cfg.afterRender) cfg.afterRender(root);
+  };
+
+  // Gentle reminder to download a backup every two weeks, so a cleared browser never loses someone's data.
+  function backupNudge(s) {
+    if (DEMO || s.example || !s.firstUse) return '';
+    const from = s.lastBackup || s.firstUse, snooze = s.backupSnooze || '';
+    if (K.addDays(from, 14) > K.today() || snooze > K.today()) return '';
+    return `<div class="card stack kit-nudge" style="background:var(--brand-soft);border:0"><div class="small"><b>💾 Keep your data safe.</b> Your data lives only in this browser. Download a backup now and then, so you never lose it.</div><div class="btns"><button class="btn small" type="button" data-act="kit-backup">Download backup</button><button class="btn small ghost" type="button" data-act="kit-nudge-later">Remind me later</button></div></div>`;
+  }
+  function backupData() { const s = K.clone(K.state); delete s.lastBackup; return s; }
+
+  document.addEventListener('click', async e => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav && root.contains(nav)) { K.go(nav.dataset.nav); return; }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'kit-start') {
+      const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); K.set(s);
+      if (cfg.onStart) cfg.onStart(); return;
+    }
+    if (act === 'kit-example') { const s = cfg.example(); s.started = true; s.example = true; s.v = cfg.version || 1; K.set(s); return; }
+    if (act === 'kit-clear-example') {
+      if (await K.confirm('Clear the examples?', 'This removes the example data so you can add your own.', 'Clear examples')) {
+        const s = cfg.blank(); s.started = true; s.v = cfg.version || 1; s.firstUse = K.today(); s.theme = K.state.theme; K.set(s); if (cfg.onStart) cfg.onStart();
+      }
+      return;
+    }
+    if (act === 'kit-nudge-later') { K.update(st => { st.backupSnooze = K.addDays(K.today(), 7); }); return; }
+    if (act === 'kit-backup') {
+      K.state.lastBackup = K.today(); K.save();
+      K.download(cfg.id + '-backup-' + K.today() + '.json', JSON.stringify({ app: cfg.id, saved: new Date(K.now()).toISOString(), data: backupData() }, null, 1), 'application/json');
+      K.toast('Backup downloaded. Keep it somewhere safe.'); K.render(); return;
+    }
+    if (act === 'kit-csv' && cfg.csv) { K.download(cfg.id + '-' + K.today() + '.csv', K.csv(cfg.csv(K.state)), 'text/csv'); K.toast('Spreadsheet file downloaded.'); return; }
+    if (act === 'kit-reset') {
+      if (await K.confirm('Erase everything?', 'This deletes all your data from this device. Download a backup first if you might want it later.', 'Erase everything', true)) {
+        try { localStorage.removeItem(K.storageKey); } catch (err) {} K.state = null; K.render();
+      }
+      return;
+    }
+    if (cfg.actions && cfg.actions[act]) {
+      try { await cfg.actions[act](el.dataset, el, e); } catch (err) { console.error(err); K.toast('Something went wrong. Please try again.'); }
+    }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.id === 'kit-restore' && el.files && el.files[0]) {
+      const r = new FileReader();
+      r.onload = () => {
+        try { const d = JSON.parse(r.result); if (!d || d.app !== cfg.id || !d.data || !d.data.started) throw 0;
+          const data = cfg.migrate ? cfg.migrate(d.data) : d.data; data.view = Object.keys(cfg.views)[0]; data.lastBackup = K.today(); if (!data.firstUse && !data.example) data.firstUse = K.today(); K.set(data); K.toast('Backup restored.'); }
+        catch (err) { K.toast("That file isn't a " + cfg.name + ' backup.'); }
+      };
+      r.readAsText(el.files[0]); el.value = ''; return;
+    }
+    const ch = el.closest && el.closest('[data-change]'); if (!ch) return;
+    if (ch.dataset.change === 'kit-theme') { K.update(s => { s.theme = el.value || undefined; }); return; }
+    if (cfg.changes && cfg.changes[ch.dataset.change]) cfg.changes[ch.dataset.change](el, ch.dataset);
+  });
+
+  K.start = (c) => {
+    cfg = c; root = $('#app');
+    K.storageKey = c.id + (DEMO ? '.demo' : '') + '.v1';
+    K.state = load();
+    if (K.state && c.migrate) K.state = c.migrate(K.state);
+    if (DEMO && !K.state) { const s = c.example(); s.started = true; s.example = true; s.v = c.version || 1; K.state = s; K.save(); }
+    if (K.state && K.state.started && !K.state.example && !K.state.firstUse) { K.state.firstUse = K.today(); K.save(); }
+    if (c.onLoad && K.state) c.onLoad();
+    K.render();
+    try { if (!DEMO && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO && window.KIT_SW) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && K.state && c.onLoad) { c.onLoad(); K.render(); } });
+  };
+  K.cfg = () => cfg;
+  window.Kit = K;
+  window.__kit = K;
+})();
+
+/* Ember logic: pure functions, no DOM. Works in the browser (window.EmberLogic) and in Node tests. */
+(function (root) {
+  'use strict';
+  const pad = n => String(n).padStart(2, '0');
+  const toISO = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+  const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
+  const LEVEL = { low: 1, med: 2, high: 3 };
+  // Rough minutes of focused work that usually feel doable at each energy level.
+  const BUDGET = { low: 60, med: 180, high: 300 };
+
+  // Unfinished tasks from earlier days quietly move to today. Returns { state, moved }.
+  function rollover(state, today) {
+    let moved = 0;
+    const tasks = state.tasks.map(t => {
+      if (!t.done && t.date && t.date < today) { moved++; return Object.assign({}, t, { date: today, rolled: (t.rolled || 0) + 1 }); }
+      return t;
+    });
+    return { state: Object.assign({}, state, { tasks, lastRoll: today, movedToday: state.lastRoll === today ? (state.movedToday || 0) + moved : moved }), moved };
+  }
+  const todayList = (state, today) => state.tasks.filter(t => t.date && t.date <= today);
+  const open = (state, today) => todayList(state, today).filter(t => !t.done);
+  const fits = (t, energy) => LEVEL[t.energy || 'med'] <= LEVEL[energy || 'med'];
+
+  // The one task to show next. Must-dos first, then what fits your energy.
+  // Low energy: smallest first. High energy: hardest first (use the good hours). Medium: oldest first.
+  function pickNext(state, today, energy, skipped) {
+    skipped = skipped || [];
+    const c = open(state, today).filter(t => !skipped.includes(t.id));
+    if (!c.length) return null;
+    const e = energy || 'med';
+    const order = (a, b) => {
+      if (!!b.must - !!a.must) return !!b.must - !!a.must;
+      const fa = fits(a, e), fb = fits(b, e);
+      if (fa !== fb) return fb - fa;
+      if (e === 'low' && a.mins !== b.mins) return a.mins - b.mins;
+      if (e === 'high' && LEVEL[a.energy] !== LEVEL[b.energy]) return LEVEL[b.energy] - LEVEL[a.energy];
+      if ((b.rolled || 0) !== (a.rolled || 0)) return (b.rolled || 0) - (a.rolled || 0);
+      return (a.created || 0) - (b.created || 0);
+    };
+    const t = c.slice().sort(order)[0];
+    return { task: t, stretch: !fits(t, e) && !t.must, left: c.length - 1 };
+  }
+  function load(state, today) {
+    const mins = open(state, today).reduce((s, t) => s + (Number(t.mins) || 0), 0);
+    return { mins, count: open(state, today).length };
+  }
+  // Is today's plan more than this energy level can usually carry?
+  function heavy(state, today, energy) {
+    if (!energy) return null;
+    const l = load(state, today);
+    const movable = open(state, today).filter(t => !t.must);
+    if (l.mins > BUDGET[energy] && movable.length) return { mins: l.mins, budget: BUDGET[energy], movable: movable.length };
+    return null;
+  }
+  // Move non-must tasks to tomorrow until today fits the energy budget. Biggest first.
+  function lighten(state, today, energy) {
+    const budget = BUDGET[energy || 'med'];
+    let mins = load(state, today).mins; const move = new Set();
+    open(state, today).filter(t => !t.must).sort((a, b) => b.mins - a.mins).forEach(t => { if (mins > budget) { move.add(t.id); mins -= t.mins; } });
+    const tomorrow = addDays(today, 1);
+    return { state: Object.assign({}, state, { tasks: state.tasks.map(t => move.has(t.id) ? Object.assign({}, t, { date: tomorrow }) : t) }), moved: move.size };
+  }
+  const setTask = (state, id, patch) => Object.assign({}, state, { tasks: state.tasks.map(t => t.id === id ? Object.assign({}, t, patch) : t) });
+  const complete = (state, id, today, nowMs) => setTask(state, id, { done: today, doneAt: nowMs || Date.now() });
+  const undo = (state, id) => setTask(state, id, { done: null, doneAt: null });
+  const moveTo = (state, id, date) => setTask(state, id, { date: date || null, rolled: 0 });
+  // Replace one task with smaller steps (same day, low energy, 5-15 minutes each).
+  function split(state, id, steps, makeId, nowMs) {
+    const t = state.tasks.find(x => x.id === id); if (!t) return state;
+    const clean = steps.map(s => String(s || '').trim()).filter(Boolean);
+    if (!clean.length) return state;
+    const i = state.tasks.indexOf(t);
+    const kids = clean.map((s, k) => ({ id: makeId(), title: s, energy: 'low', mins: k === 0 ? 5 : 15, date: t.date, must: k === 0 && !!t.must, done: null, rolled: 0, created: (nowMs || 0) + k, parent: t.title }));
+    const tasks = state.tasks.slice(); tasks.splice(i, 1, ...kids);
+    return Object.assign({}, state, { tasks });
+  }
+  const stuck = (state, today) => open(state, today).filter(t => (t.rolled || 0) >= 3);
+  const doneOn = (state, iso) => state.tasks.filter(t => t.done === iso).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
+  // Last 7 days: did you get at least one thing done? (No streaks to break, just a picture.)
+  function week(state, today) {
+    const out = [];
+    for (let i = 6; i >= 0; i--) { const d = addDays(today, -i); out.push({ date: d, count: doneOn(state, d).length }); }
+    return out;
+  }
+  function upcoming(state, today, days) {
+    const groups = [];
+    for (let i = 1; i <= (days || 14); i++) {
+      const d = addDays(today, i); const ts = state.tasks.filter(t => t.date === d && !t.done);
+      if (ts.length) groups.push({ date: d, tasks: ts });
+    }
+    return groups;
+  }
+  const someday = state => state.tasks.filter(t => !t.date && !t.done);
+  // Clean up: done tasks older than 60 days are removed so the app stays fast.
+  const tidy = (state, today) => Object.assign({}, state, { tasks: state.tasks.filter(t => !t.done || daysBetween(t.done, today) <= 60) });
+
+  const api = { toISO, parseISO, addDays, daysBetween, LEVEL, BUDGET, rollover, todayList, open, fits, pickNext, load, heavy, lighten, setTask, complete, undo, moveTo, split, stuck, doneOn, week, upcoming, someday, tidy };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.EmberLogic = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* Ember: UI. One thing at a time, matched to your energy. */
+(function () {
+  'use strict';
+  const K = window.Kit, L = window.EmberLogic, esc = K.esc;
+  const ENERGY = { low: { e: '🪫', l: 'Low' }, med: { e: '🔋', l: 'Okay' }, high: { e: '⚡', l: 'High' } };
+  const MINS = [[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']];
+  const ICON = {
+    now: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>',
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+    later: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+    wins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM12 13v4M8 20h8M16 6h3a3 3 0 0 1-3 3M8 6H5a3 3 0 0 0 3 3"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+  };
+  const S = () => K.state;
+  const T = () => K.today();
+  let skipped = []; let timer = null; let timerLeft = 0; let timerTotal = 0; let timerTask = null;
+  const energyNow = () => (S().checkins || {})[T()] || null;
+
+  // ---------- data ----------
+  function blank() { return { tasks: [], checkins: {}, mustLimit: 3, view: 'now' }; }
+  function example() {
+    const t = K.today(), d = n => K.addDays(t, n), now = K.now();
+    let c = 0; const mk = (title, energy, mins, date, o) => Object.assign({ id: K.uid(), title, energy, mins, date, must: false, done: null, rolled: 0, created: now + (c++) }, o || {});
+    return { checkins: {}, mustLimit: 3, view: 'now', tasks: [
+      mk('Reply to the landlord email', 'low', 5, t, { must: true }),
+      mk('Book dentist appointment', 'med', 15, t, { rolled: 3 }),
+      mk('Put laundry in the washer', 'low', 5, t),
+      mk('Finish the project slides', 'high', 60, t, { must: true }),
+      mk('Pay the electric bill', 'low', 5, t, { done: t, doneAt: now - 3600e3 }),
+      mk('Take vitamins', 'low', 5, t, { done: t, doneAt: now - 7200e3 }),
+      mk('Grocery run', 'med', 30, d(1)),
+      mk('Call Mum', 'med', 15, d(2)),
+      mk('Clean out the car', 'high', 30, d(4)),
+      mk('Learn to make sourdough', 'med', 60, null),
+      mk('Sort old photos', 'low', 30, null),
+      mk('Watered the plants', 'low', 5, d(-1), { done: d(-1), doneAt: now - 26 * 3600e3 }),
+      mk('Sent the invoice', 'med', 15, d(-2), { done: d(-2), doneAt: now - 50 * 3600e3 }),
+      mk('Went for a walk', 'low', 15, d(-4), { done: d(-4), doneAt: now - 98 * 3600e3 }),
+    ] };
+  }
+  function onLoad() {
+    const r = L.rollover(K.state, T());
+    K.state = L.tidy(r.state, T()); K.save();
+  }
+
+  // ---------- pieces ----------
+  const badges = t => `<span class="badge">${ENERGY[t.energy].e} ${ENERGY[t.energy].l}</span> <span class="badge">${K.fmtMin(t.mins)}</span>${t.must ? ' <span class="badge brand">Must do</span>' : ''}${(t.rolled || 0) >= 2 ? ` <span class="badge amber">moved ${t.rolled}×</span>` : ''}`;
+  const row = (t, opts) => `<div class="item">
+      <button class="check ${t.done ? 'on' : ''}" type="button" data-act="${t.done ? 'undo' : 'done'}" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}: ${esc(t.title)}">${t.done ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
+      <div class="grow"><div class="name ${t.done ? 'done-name' : ''}">${esc(t.title)}</div><div class="tiny" style="margin-top:3px">${badges(t)}</div></div>
+      ${opts && opts.today ? `<button class="btn small secondary" type="button" data-act="to-today" data-id="${t.id}">Today</button>` : ''}
+      <button class="kebab" type="button" data-act="edit" data-id="${t.id}" aria-label="Edit ${esc(t.title)}">✎</button></div>`;
+  const quickAdd = (where, ph) => `<form class="addrow" data-add="${where}"><input type="text" maxlength="80" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button class="btn" type="submit">Add</button></form>`;
+
+  function checkinCard(title) {
+    return `<div class="card stack" style="text-align:center">
+      <h2>${esc(title || "How's your energy right now?")}</h2>
+      <p class="muted small" style="margin:0">Ember picks what to show you based on this. You can change it any time.</p>
+      <div class="btns" style="grid-template-columns:1fr 1fr 1fr">${['low', 'med', 'high'].map(k => `<button class="btn ${energyNow() === k ? '' : 'secondary'}" type="button" data-act="energy" data-e="${k}" style="padding:14px 4px"><span style="font-size:26px;display:block">${ENERGY[k].e}</span>${ENERGY[k].l}</button>`).join('')}</div>
+    </div>`;
+  }
+
+  // ---------- views ----------
+  function viewNow() {
+    const e = energyNow(); const s = S(); const t = T();
+    if (!e) return checkinCard();
+    let html = '';
+    if (s.movedToday && s.movedSeen !== t) html += `<div class="banner">${K.plural(s.movedToday, 'unfinished thing')} moved to today. That's normal, nothing is lost. <button class="btn small secondary" type="button" data-act="seen-moved" style="margin-top:8px">OK</button></div>`;
+    const h = L.heavy(s, t, e);
+    if (h && s.lightSeen !== t) html += `<div class="banner amber">Today has about ${K.fmtMin(h.mins)} of tasks. On a ${ENERGY[e].l.toLowerCase()}-energy day, around ${K.fmtMin(h.budget)} is more realistic.<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" type="button" data-act="lighten">Move extras to tomorrow</button><button class="btn small ghost" type="button" data-act="keep-heavy">Keep it all</button></div></div>`;
+    const p = L.pickNext(s, t, e, skipped);
+    if (timer && timerTask) {
+      const tk = s.tasks.find(x => x.id === timerTask);
+      html += `<div class="card focus"><div class="kicker">Focus time</div><div class="title">${esc(tk ? tk.title : '')}</div>
+        <div id="ring">${K.ring(timerLeft / timerTotal, K.fmtClock(timerLeft), 190)}</div>
+        <div class="btns"><button class="btn ghost" type="button" data-act="timer-stop">Stop timer</button><button class="btn" type="button" data-act="done" data-id="${timerTask}">Done ✓</button></div></div>`;
+    } else if (p) {
+      const tk = p.task;
+      html += `<div class="card focus">
+        <div class="kicker">${p.stretch ? 'Nothing matches your energy. Smallest option:' : 'Do this next'}</div>
+        <div class="title">${esc(tk.title)}</div>
+        <div class="small">${badges(tk)}</div>
+        ${tk.parent ? `<p class="tiny muted" style="margin:8px 0 0">Part of: ${esc(tk.parent)}</p>` : ''}
+        ${(tk.rolled || 0) >= 3 ? `<p class="small" style="color:var(--amber);margin:10px 0 0">This one keeps getting moved. Make it smaller, give it a new day, or let it go.</p>` : ''}
+        <div class="stack" style="margin-top:16px">
+          <button class="btn" type="button" data-act="done" data-id="${tk.id}">Done ✓</button>
+          <div class="btns"><button class="btn secondary" type="button" data-act="timer" data-id="${tk.id}">Start ${K.fmtMin(Math.min(tk.mins, 25))} timer</button><button class="btn secondary" type="button" data-act="smaller" data-id="${tk.id}">Make it smaller</button></div>
+          <div class="btns"><button class="btn ghost" type="button" data-act="skip" data-id="${tk.id}">Not now</button><button class="btn ghost" type="button" data-act="tomorrow" data-id="${tk.id}">Tomorrow</button></div>
+        </div></div>
+        <p class="small muted" style="text-align:center;margin:0">${p.left ? `${K.plural(p.left, 'more thing')} for today, hidden so you can focus.` : 'This is the last thing for today.'}${skipped.length ? ` <button class="btn small ghost" type="button" data-act="unskip" style="margin-top:6px">Show the ones I skipped</button>` : ''}</p>`;
+    } else {
+      const done = L.doneOn(s, t).length; const anyToday = L.todayList(s, t).length;
+      html += anyToday || done ? `<div class="card celebrate"><div class="big">🎉</div><h2>${skipped.length ? 'You skipped the rest, and that is fine.' : 'All done for today'}</h2><p class="muted">You finished ${K.plural(done, 'thing')} today. Resting counts too.</p>
+          <div class="btns">${skipped.length ? `<button class="btn secondary" type="button" data-act="unskip">Show skipped</button>` : `<button class="btn secondary" type="button" data-nav="later">Pull from later</button>`}<button class="btn ghost" type="button" data-act="add-today">Add one more</button></div></div>`
+        : `<div class="card empty stack"><div style="font-size:40px">🌱</div><h2>Nothing planned for today</h2><p style="margin:0">Add one small thing. Just one is enough to start.</p><button class="btn" type="button" data-act="add-today">Add something for today</button></div>`;
+    }
+    html += `<div class="row between small muted" style="padding:0 4px"><span>Energy: ${ENERGY[e].e} ${ENERGY[e].l}</span><button class="btn small ghost" type="button" data-act="change-energy">Change</button></div>`;
+    return html;
+  }
+  function viewToday() {
+    const s = S(), t = T(); const list = L.todayList(s, t);
+    const openList = list.filter(x => !x.done), doneList = list.filter(x => x.done === t);
+    const l = L.load(s, t); const e = energyNow();
+    return `<div class="card stack">
+        <div class="row between"><h2>Today</h2><span class="small muted">${K.plural(l.count, 'task')} · about ${K.fmtMin(l.mins)}</span></div>
+        ${quickAdd('today', 'Add to today…')}
+        ${e && L.heavy(s, t, e) ? `<p class="small" style="color:var(--amber);margin:0">More than a ${ENERGY[e].l.toLowerCase()}-energy day usually holds. <button class="btn small ghost" type="button" data-act="lighten">Move extras to tomorrow</button></p>` : ''}
+        <div class="list">${openList.length ? openList.sort((a, b) => !!b.must - !!a.must).map(x => row(x)).join('') : '<div class="empty">Nothing left for today.</div>'}</div>
+      </div>
+      ${doneList.length ? `<div class="card stack"><h3>Done today (${doneList.length})</h3><div class="list">${doneList.map(x => row(x)).join('')}</div></div>` : ''}
+      <p class="tiny muted" style="text-align:center">Tip: mark up to ${s.mustLimit || 3} things as "must do". Everything else is a bonus.</p>`;
+  }
+  function viewLater() {
+    const s = S(), t = T(); const up = L.upcoming(s, t, 30); const sd = L.someday(s);
+    return `<div class="card stack"><h2>Coming up</h2>
+        ${up.length ? up.map(g => `<div><div class="small muted" style="font-weight:700;margin-top:4px">${esc(K.niceDate(g.date))}</div><div class="list">${g.tasks.map(x => row(x, { today: true })).join('')}</div></div>`).join('') : '<div class="empty">Nothing planned for the next few weeks.</div>'}
+      </div>
+      <div class="card stack"><div class="row between"><h2>Someday</h2><span class="small muted">${sd.length}</span></div>
+        <p class="small muted" style="margin:0">Ideas and "one day" things. They never nag you.</p>
+        ${quickAdd('someday', 'Park an idea here…')}
+        <div class="list">${sd.length ? sd.map(x => row(x, { today: true })).join('') : '<div class="empty">Empty. Nice.</div>'}</div></div>`;
+  }
+  function viewWins() {
+    const s = S(), t = T(); const wk = L.week(s, t); const total = wk.reduce((a, b) => a + b.count, 0); const today = L.doneOn(s, t);
+    const days = wk.filter(d => d.count).length;
+    return `<div class="card stack" style="text-align:center"><h2>Your week</h2>
+        <div class="stats"><div class="stat"><b>${today.length}</b><span class="small muted">today</span></div><div class="stat"><b>${total}</b><span class="small muted">this week</span></div><div class="stat"><b>${days}/7</b><span class="small muted">days with a win</span></div></div>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:4px">${wk.map(d => `<div style="display:grid;gap:4px;justify-items:center"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:${d.count ? 'var(--brand)' : 'var(--bg)'};color:${d.count ? 'var(--brand-ink)' : 'var(--muted)'};border:1px solid var(--line)">${d.count || ''}</span><span class="tiny muted">${esc(K.weekday(d.date).slice(0, 2))}</span></div>`).join('')}</div>
+        <p class="small muted" style="margin:0">No streaks to break. Every dot is a day you did something.</p></div>
+      <div class="card stack"><h3>Done today</h3><div class="list">${today.length ? today.map(x => row(x)).join('') : '<div class="empty">Nothing yet, and that is OK. Even one tiny thing counts.</div>'}</div></div>
+      ${wk.slice(0, 6).reverse().filter(d => d.count).map(d => `<div class="card stack"><h3>${esc(K.niceDate(d.date))}</h3><div class="list">${L.doneOn(s, d.date).map(x => `<div class="item"><span class="pill">✓</span><div class="grow name">${esc(x.title)}</div></div>`).join('')}</div></div>`).join('')}`;
+  }
+  function viewSettings() {
+    const s = S();
+    return `<div class="card stack"><h3>How Ember works</h3>
+        <p class="small" style="margin:0">1. Tell Ember your energy. 2. It shows <b>one</b> task that fits. 3. Tap Done, or "Not now". Unfinished things move to the next day by themselves, without guilt.</p>
+        <p class="small" style="margin:0"><b>Low energy</b> shows the smallest easy task first. <b>High energy</b> shows the hardest one first, so you use your good hours. Must-dos always come first.</p>
+        <button class="btn ghost" type="button" data-act="tips">ADHD tips for using Ember</button></div>
+      ${K.settingsCard(`<label class="field">Must-do limit per day<select data-change="must-limit">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${Number(s.mustLimit || 3) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}`;
+  }
+
+  // ---------- actions ----------
+  async function editTask(t, defaults) {
+    const isNew = !t; t = t || Object.assign({ title: '', energy: 'med', mins: 15, date: T(), must: false }, defaults || {});
+    const when = !t.date ? 'someday' : t.date === T() ? 'today' : t.date === K.addDays(T(), 1) ? 'tomorrow' : 'date';
+    const r = await K.form({
+      title: isNew ? 'New task' : 'Edit task', ok: isNew ? 'Add' : 'Save', del: !isNew,
+      fields: [
+        { id: 'title', label: 'What is it?', value: t.title, required: true, placeholder: 'e.g. Book dentist' },
+        { id: 'when', label: 'When', type: 'seg', value: when, options: [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['date', 'Pick day'], ['someday', 'Someday']] },
+        { id: 'date', label: 'Day', type: 'date', value: t.date || K.addDays(T(), 2), hint: 'Used when you choose "Pick day"' },
+        { id: 'energy', label: 'Energy it needs', type: 'seg', value: t.energy, options: [['low', '🪫 Low'], ['med', '🔋 Okay'], ['high', '⚡ High']] },
+        { id: 'mins', label: 'About how long', type: 'seg', value: String(t.mins), options: MINS.map(([v, l]) => [String(v), l]) },
+        { id: 'must', label: 'Must do (shows first)', type: 'check', value: !!t.must },
+      ],
+      validate: v => {
+        if (v.when === 'date' && !v.date) return 'Pick a day.';
+        if (v.must && !t.must) { const day = v.when === 'today' ? T() : v.when === 'tomorrow' ? K.addDays(T(), 1) : v.date; const n = S().tasks.filter(x => x.must && !x.done && x.date === day && x.id !== t.id).length; if (n >= (S().mustLimit || 3)) return `You already have ${n} must-dos that day. Keep it to ${S().mustLimit || 3} so they stay doable.`; }
+      },
+    });
+    if (!r) return;
+    if (r.__delete) { if (await K.confirm('Delete this task?', esc(t.title), 'Delete', true)) { K.update(s => { s.tasks = s.tasks.filter(x => x.id !== t.id); }); K.toast('Deleted.'); } return; }
+    const date = r.when === 'today' ? T() : r.when === 'tomorrow' ? K.addDays(T(), 1) : r.when === 'someday' ? null : r.date;
+    const patch = { title: r.title, energy: r.energy, mins: Number(r.mins), must: !!r.must && !!date, date };
+    if (isNew) {
+      if (K.demoGate(S().tasks.length, 25, 'tasks')) return;
+      K.update(s => { s.tasks.push(Object.assign({ id: K.uid(), done: null, rolled: 0, created: K.now() }, patch)); });
+      K.toast('Added.');
+    } else K.update(s => { const x = s.tasks.find(y => y.id === t.id); if (x) Object.assign(x, patch, x.date !== date ? { rolled: 0 } : {}); });
+  }
+  const find = id => S().tasks.find(t => t.id === id);
+  function stopTimer() { if (timer) timer.stop(); timer = null; timerTask = null; }
+  const actions = {
+    energy(d) { K.update(s => { s.checkins = s.checkins || {}; s.checkins[T()] = d.e; s.lightSeen = null; }); },
+    'change-energy'() { K.update(s => { delete s.checkins[T()]; }); },
+    done(d) {
+      const t = find(d.id); if (!t) return; if (timerTask === d.id) stopTimer();
+      K.set(L.complete(S(), d.id, T(), K.now()));
+      const left = L.open(S(), T()).length;
+      K.toast(left ? ['Nice. One down.', 'Done! That counts.', 'Good. Next one is ready.'][Math.floor(Math.random() * 3)] : 'That was the last one. 🎉');
+    },
+    undo(d) { K.set(L.undo(S(), d.id)); },
+    skip(d) { skipped.push(d.id); K.render(); },
+    unskip() { skipped = []; K.render(); },
+    tomorrow(d) { K.set(L.moveTo(S(), d.id, K.addDays(T(), 1))); K.toast('Moved to tomorrow.'); },
+    'to-today'(d) { K.set(L.moveTo(S(), d.id, T())); K.toast('Added to today.'); },
+    async smaller(d) {
+      const t = find(d.id); if (!t) return;
+      const r = await K.form({ title: 'Make it smaller', sub: `Break "<b>${esc(t.title)}</b>" into small steps. The first one should take 2 minutes.`, ok: 'Save steps', fields: [
+        { id: 's1', label: 'First tiny step', placeholder: 'e.g. Open the email', required: true, reqMsg: 'Add at least the first tiny step.' },
+        { id: 's2', label: 'Then', placeholder: 'Optional' }, { id: 's3', label: 'Then', placeholder: 'Optional' }, { id: 's4', label: 'Then', placeholder: 'Optional' }] });
+      if (!r) return;
+      K.set(L.split(S(), t.id, [r.s1, r.s2, r.s3, r.s4], K.uid, K.now())); K.toast('Split into smaller steps.');
+    },
+    timer(d) {
+      const t = find(d.id); if (!t) return; stopTimer();
+      timerTask = t.id; timerTotal = Math.min(t.mins, 25) * 60; timerLeft = timerTotal;
+      timer = K.countdown(timerTotal, left => { timerLeft = left; const r = K.$('#ring'); if (r) r.innerHTML = K.ring(left / timerTotal, K.fmtClock(left), 190); }, () => {
+        K.chime(); const id = timerTask; timer = null; timerTask = null; K.render();
+        K.confirm("Time's up", `Did you finish "${esc((find(id) || {}).title || '')}"? If not, that's fine. Starting was the hard part.`, 'Yes, done').then(y => { if (y) actions.done({ id }); });
+      });
+      K.render();
+    },
+    'timer-stop'() { stopTimer(); K.render(); },
+    lighten() { const r = L.lighten(S(), T(), energyNow() || 'med'); r.state.lightSeen = T(); K.set(r.state); K.toast(K.plural(r.moved, 'task') + ' moved to tomorrow.'); },
+    'keep-heavy'() { K.update(s => { s.lightSeen = T(); }); },
+    'seen-moved'() { K.update(s => { s.movedSeen = T(); }); },
+    'add-today'() { editTask(null, { date: T() }); },
+    edit(d) { const t = find(d.id); if (t) editTask(t); },
+    tips() {
+      K.sheet(`<h2>ADHD tips for Ember</h2><div class="howto small" style="margin-top:10px">
+        <p><b>Check in honestly.</b> Low energy is information, not failure. Ember will hand you easy wins.</p>
+        <p><b>Only look at the Now screen.</b> The full list is there if you need it, but one task is easier to start.</p>
+        <p><b>Stuck? Make it smaller.</b> If you can't start, the step is too big. "Open the laptop" is a real step.</p>
+        <p><b>Use the timer.</b> Telling yourself "just 5 minutes" gets you past the start. Stop when it rings if you want.</p>
+        <p><b>Moved 3 times?</b> It's a sign. Make it smaller, give it a real day, or drop it. Dropping is allowed.</p>
+        <p><b>Park ideas in Someday.</b> They're safe there and won't crowd today.</p>
+        <p><b>Look at Wins at night.</b> ADHD brains forget what got done. The list remembers for you.</p></div>
+        <button class="btn" type="button" data-x>Got it</button>`);
+    },
+  };
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('[data-add]'); if (!f) return; e.preventDefault();
+    const inp = f.querySelector('input'); const title = inp.value.trim();
+    if (!title) { inp.focus(); return; }
+    if (K.demoGate(S().tasks.length, 25, 'tasks')) return;
+    const date = f.dataset.add === 'today' ? T() : null;
+    K.update(s => { s.tasks.push({ id: K.uid(), title, energy: 'med', mins: 15, date, must: false, done: null, rolled: 0, created: K.now() }); });
+    K.toast('Added. Tap ✎ to set energy and time.');
+    const again = K.$(`[data-add="${f.dataset.add}"] input`); if (again) again.focus();
+  });
+
+  K.start({
+    id: 'ember', name: 'Ember', version: 1,
+    welcome: { emoji: '🔥', title: 'One thing at a time', text: 'Ember is a daily planner for ADHD brains. It matches your tasks to your energy and shows you just the next one.', points: ['Low energy day? Ember shows the easiest small task.', 'Unfinished things move to tomorrow by themselves. No guilt.', 'Stuck? Break any task into tiny steps.'], start: 'Start my plan' },
+    demoNote: 'add up to 25 tasks · full app has no limits',
+    blank, example, onLoad,
+    views: { now: { label: 'Now', icon: ICON.now, render: viewNow }, today: { label: 'Today', icon: ICON.today, render: viewToday }, later: { label: 'Later', icon: ICON.later, render: viewLater }, wins: { label: 'Wins', icon: ICON.wins, render: viewWins }, settings: { label: 'More', icon: ICON.settings, render: viewSettings } },
+    actions,
+    changes: { 'must-limit': el => K.update(s => { s.mustLimit = Number(el.value); }) },
+    csv: s => [['Task', 'Day', 'Energy', 'Minutes', 'Must do', 'Done on']].concat(s.tasks.map(t => [t.title, t.date || 'Someday', ENERGY[t.energy].l, t.mins, t.must ? 'yes' : '', t.done || ''])),
+  });
+})();
+</script>
+</body>
+</html>
